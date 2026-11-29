@@ -1,57 +1,47 @@
 # Architecture
 
-## Target system
-A multi-tenant agent workspace whose control plane and execution runtime are hosted on Cloudflare-native services. The initial implementation is deliberately a small domain core; infrastructure is added incrementally behind interfaces.
+## Product definition
+Agentic Workspace CF is a **capability-first product/control plane**. It composes mature agent frameworks, managed execution platforms, observability products, cloud infrastructure and external providers. It must not recreate those platforms without a verified gap.
 
 ## Logical planes
-1. **Control plane** — workspaces, members, roles, agent definitions, workflow definitions, provider configuration, policy and approvals.
-2. **Execution plane** — durable, asynchronous workflow runs; each run advances through bounded steps and persists checkpoints.
-3. **Tool plane** — allowlisted tools exposed through typed adapters. External tools are disabled until configured and approved.
-4. **Governance plane** — usage accounting, budgets, provider kill switches, audit events, approval decisions and tenant boundaries.
-5. **Experience plane** — responsive web UI, REST API and MCP interface.
+1. Product control plane — workspaces, members, roles, agent catalog, integrations, permissions, policy, budgets and approvals.
+2. Agent framework plane — LangGraph graph definitions and agent behavior where supported.
+3. Execution/deployment plane — prefer LangSmith Agent Server managed capabilities when plan, access, compatibility and cost are verified and approved. Keep a runtime adapter boundary.
+4. Observability/evaluation plane — LangSmith tracing, run inspection, debugging and evaluations where available.
+5. Integration plane — MCP, REST/OpenAPI, webhooks, provider SDKs and capability-aware adapters.
+6. Infrastructure plane — Cloudflare for product UI/API, webhooks, identity integration, metadata, artifacts and supporting async tasks.
+7. Governance plane — tenant isolation, authorization, approval, usage accounting, budgets, provider kill switches and audit.
+
+## Responsibility boundaries
+| Component | Provides | Avoid duplicating |
+|---|---|---|
+| LangGraph | Graph-based agent logic and orchestration framework | Graph semantics already provided |
+| LangSmith Agent Server | Assistants, threads, runs, persistence, task queue, streaming, human review and supported MCP/A2A interfaces | Server-side run lifecycle, queue and persistence |
+| LangSmith observability/evals | Tracing, debugging and evaluation | Existing trace/evaluation engine |
+| Cloudflare | Product control plane, web/API, webhooks, metadata/artifacts, edge integration | Agent Server runtime by default |
+| MCP | Standardized external tools/resources interface | Custom protocol implementation where SDK/server exists |
+| Agentic Workspace | Unified UX, identity/workspace policy, capability registry, provider aggregation, audit, budgets, approvals and product-specific integrations | Provider/framework core functionality |
 
 ## Cloudflare mapping
-| Capability | Preferred service | Responsibility |
-|---|---|---|
-| HTTP/API and bounded compute | Workers | REST endpoints and execution steps |
-| Relational metadata | D1 | tenants, agents, workflows, runs, approvals, audit |
-| Artifact storage | R2 | input/output files and execution artifacts |
-| Coordination / per-entity serialization | Durable Objects | run coordination and concurrency controls |
-| Durable asynchronous delivery | Queues | dispatching bounded execution jobs |
-| Multi-step orchestration | Workflows | optional durable orchestration where its semantics and plan fit |
-| Frontend | Workers Static Assets or Pages | browser-first workspace UI |
-| Model inference | Workers AI or BYOK provider adapters | optional inference; never assume free or unlimited |
+Use services only when current plan, price, limits and semantics fit:
+- Workers: product API, webhooks, OAuth callbacks and integration facade.
+- D1: workspace metadata, integration references, policy, approvals, audit and external execution references.
+- R2: private product artifacts and files where needed.
+- Durable Objects: coordination only when required.
+- Queues / Workflows: distinct product-side async work, not duplicate Agent Server queues.
+- Pages / Workers Static Assets: browser UI.
+- Workers AI: optional model provider after model, quota, quality and price verification.
 
-The exact service choice must be validated against current official Cloudflare documentation, plan limits, regional availability and pricing before implementation or provisioning. Do not treat all Cloudflare products as free.
+## Capability-first decision flow
+Discover existing feature → assess version/plan/cost/license/runtime/security → reuse → configure → integrate → upgrade (approval required for costs) → enhance via thin adapter → build only a verified missing capability.
 
-## Execution model
-- A workflow is a versioned graph/sequence of typed steps.
-- Every run has an explicit state and monotonically increasing version.
-- A step is bounded, idempotent where possible, and safe to retry.
-- Persist checkpoint and audit event before dispatching the next step.
-- External side effects require idempotency keys and policy checks.
-- Approval-required steps pause in `waiting_approval`; they must not execute until an authorized approval is recorded.
-- Failures are classified as retryable or terminal; retries are bounded and observable.
-- Long-running work is decomposed into queue/workflow steps. No infinite process or unbounded Worker invocation.
+## Deployment constraint
+LangSmith Agent Server managed deployment may be simplest if account access and owner-approved cost permit. Self-hosted Agent Server may require API servers, queue workers, PostgreSQL, Redis and container infrastructure; do not assume it fits the no-VPS/no-Docker constraint. Verify official docs before selecting a mode.
 
-## Initial domain state machine
-`draft → queued → running → (waiting_approval ↔ running) → succeeded`
-Terminal alternatives: `failed` and `cancelled`. Invalid transitions are rejected by the pure domain layer.
-
-## Interfaces
-- Persistence: repository interfaces, with D1 implementation later.
-- Dispatch: queue adapter, with local deterministic fake for tests.
-- Providers: model/tool adapters with explicit capability, timeout, budget and kill-switch policy.
-- API: versioned REST endpoints.
-- MCP: expose only explicitly authorized tools/resources; validate protocol compatibility before enabling.
-
-## Multi-tenancy
-Every tenant-owned record carries a workspace/tenant identifier. All reads and writes must scope by authenticated tenant. Never trust a tenant ID supplied by the browser without authorization checks.
-
-## Non-goals for the first milestone
-- Autonomous unrestricted browsing or shell access.
-- Arbitrary code execution.
-- Unbounded agent loops.
-- Production provider calls or billing.
-- Automated production migrations/deployment.
-- LangGraph Server or external compute as a runtime dependency.
+## Non-goals
+- Reimplementing LangGraph or LangSmith.
+- Building a custom agent runtime before exhausting existing options.
+- Duplicating Agent Server persistence, queues, checkpoints, streaming or human review.
+- Unrestricted shell, arbitrary code execution or unauthenticated tools.
+- Assuming paid features are included in free plans.
+- Automatically provisioning or deploying production infrastructure.
