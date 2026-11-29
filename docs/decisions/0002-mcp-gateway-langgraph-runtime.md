@@ -1,45 +1,22 @@
-# ADR 0002: MCP Gateway and Optional LangGraph Runtime
+# ADR 0002: Unified MCP and API access layer
 
-- Status: Accepted as target architecture
+- Status: Accepted; runtime wording superseded by ADR 0003
 - Date: 2026-11-30
 
 ## Context
-
-Agentic Workspace CF needs to be accessible to external AI clients and tools while retaining a single security, tenant, approval, and cost-governance boundary. ChatGPT plan capabilities vary; an MCP endpoint alone cannot grant an account features that its plan does not support. LangGraph may be useful for graph orchestration, but a hosted Agent Server introduces a separately configured runtime and possible usage costs.
+Agentic Workspace CF must expose product capabilities to external AI clients and applications while maintaining one workspace authorization, policy, approval and audit boundary.
 
 ## Decision
-
-1. Agentic Workspace CF owns the control plane and policy boundary.
-2. Remote MCP over Streamable HTTP is a first-class external interface.
-3. Versioned REST + OpenAPI is maintained as a parallel interface.
-4. Both interfaces call shared application services; neither implements separate business rules.
-5. Cloudflare Native remains the default runtime.
-6. LangGraph Agent Server is an optional runtime adapter, disabled until explicitly configured and verified.
-7. All runtime executions are represented in the platform's own execution model and audit trail.
-8. The product must document ChatGPT plan restrictions and must not claim universal Plus/Free custom MCP write support.
-9. No paid services, billing changes, secrets, or production deployments are activated automatically.
+1. MCP and REST/OpenAPI are first-class external access interfaces.
+2. Both call shared product application services and share authorization and governance.
+3. Inventory MCP interfaces already exposed by LangSmith Agent Server and connected providers before building a new server.
+4. Reuse existing MCP server capabilities wherever they meet requirements.
+5. Build a product MCP gateway/facade only for unified endpoint, identity/workspace mapping, per-tool scopes, permission filtering, audit, approvals, tool aggregation and stable product-owned tools.
+6. Validate current MCP specification, protocol revision, SDK and client compatibility before implementation.
+7. Validate Origin and Host, authenticate every request, scope tools to workspaces and audit calls.
+8. Do not expose unauthenticated write tools.
+9. ChatGPT custom MCP availability depends on ChatGPT plan/workspace eligibility; the endpoint cannot bypass plan restrictions.
+10. No paid services, billing changes, secret changes or production deployments are activated automatically.
 
 ## Consequences
-
-Positive:
-- External clients can integrate without coupling the product to one ChatGPT plan.
-- Native Cloudflare execution remains independent of LangGraph.
-- Governance is centralized.
-- MCP and REST share one authorization boundary.
-
-Trade-offs:
-- OAuth and MCP transport compatibility require careful implementation and testing.
-- A LangGraph Agent Server must be deployed and maintained separately.
-- Direct ChatGPT custom-MCP access depends on OpenAI plan/workspace eligibility.
-- Initial polling-based execution is simpler and more portable than promising unsolicited bidirectional streaming.
-
-## Security requirements
-
-- OAuth 2.1 or a client-compatible secure authentication mechanism.
-- Workspace-scoped authorization.
-- Per-tool permissions.
-- Origin/Host validation.
-- Rate limiting and bounded execution.
-- Audit logging.
-- Approval for sensitive writes.
-- No secrets in source control or tool outputs.
+The product avoids rebuilding MCP servers already provided by integrated platforms. A product gateway can unify policy and provider tools where required. REST/OpenAPI remains available to clients that do not support MCP. Authentication and transport compatibility must be tested against actual clients.
