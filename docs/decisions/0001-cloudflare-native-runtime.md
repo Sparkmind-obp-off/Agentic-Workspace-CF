@@ -1,17 +1,15 @@
-# ADR 0001: Full native Cloudflare runtime
+# ADR 0001: Capability-first platform composition
 
-- Status: Accepted
+- Status: Superseded
 - Date: 2026-11-30
 
-## Context
-The platform must be operable from a browser, including Android, and avoid requiring a VPS, local machine, Docker, Termux or external orchestration server. Cost must be controlled with a Rp0-first and BYOK approach.
+## Previous decision
+This ADR originally selected a full native Cloudflare agent runtime as the default and treated LangGraph as optional.
 
-## Decision
-Use Cloudflare-native services for the platform runtime. Implement orchestration as bounded, durable, event-driven steps. Use Workers for compute/API, D1 for relational state, R2 for artifacts, Queues and/or Workflows for asynchronous execution, and Durable Objects only where coordination is needed.
+## Why it is superseded
+That decision contradicted the clarified product goal: reuse existing agent platforms and providers, particularly LangGraph and LangSmith, rather than rebuild capabilities that already exist. Cloudflare remains important as product/control plane and supporting infrastructure, not as an assumed replacement agent runtime.
 
-## Consequences
-- No continuously running process; long tasks must be decomposed into bounded steps.
-- Cloudflare plan limits and service pricing must be checked before provisioning.
-- LangGraph may be studied as a reference or optional future adapter, never as a required server.
-- Paid services and production changes require explicit owner approval.
-- Manual Wrangler deployment is preferred; no GitHub Actions dependency.
+## Current direction
+See ADR 0003: Capability-first LangGraph and LangSmith integration.
+
+Cloudflare-native services may still support product API, UI, webhooks, metadata, artifacts, integrations and distinct asynchronous tasks. They must not duplicate mature Agent Server capabilities without a documented need.
