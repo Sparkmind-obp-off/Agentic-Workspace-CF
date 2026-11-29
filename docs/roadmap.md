@@ -1,55 +1,54 @@
 # Roadmap and acceptance gates
 
-## Phase 0 — repository foundation
-- [x] Establish product constraints and target architecture.
-- [x] Add pure workflow lifecycle model and tests.
-- [x] Record MCP gateway and optional LangGraph runtime decision.
-- [x] Add ChatGPT plan-boundary and Cloudflare MCP implementation guidance.
-- [x] Add guarded native-default / optional LangGraph runtime selection contract.
-- [ ] Verify tests and typecheck in a supported runtime.
+## Phase 0 — capability audit and architecture alignment
+- [x] Audit existing repository and record current implementation gaps.
+- [x] Correct product direction to capability-first LangGraph/LangSmith reuse with Cloudflare product control plane.
+- [x] Create capability matrix and build-vs-reuse policy.
+- [ ] Verify current LangGraph, LangSmith Agent Server and LangSmith plan entitlements, pricing and deployment options.
+- [ ] Verify language/runtime compatibility for chosen LangGraph integration.
+- [ ] Verify Cloudflare plan limits/pricing for required product services.
+- [ ] Execute existing tests and typecheck in a supported runtime.
 
-## Phase 1 — secure integration foundation (priority)
-- Implement Cloudflare Worker entrypoint and environment contracts.
-- Implement remote MCP using Cloudflare Agents SDK `createMcpHandler` and the supported MCP SDK v2 version.
-- Implement OAuth 2.1/resource-server integration and protected-resource metadata.
-- Validate Host and Origin; add rate limits and workspace-scoped authorization.
-- Implement a small read-only tool set backed by real application services.
-- Define versioned REST API and OpenAPI contract sharing the same application services.
-- Acceptance: MCP protocol tests, OAuth tests, authorization tests, origin validation tests, and REST/MCP contract tests pass. No unauthenticated write tools.
+## Phase 1 — integration feasibility proof
+- [ ] Build a minimal LangGraph agent using a supported framework version.
+- [ ] Verify execution path: managed LangSmith Agent Server if eligible and approved; otherwise document a compliant alternative.
+- [ ] Verify LangSmith tracing/evaluation capability and plan access.
+- [ ] Record assistant/thread/run/trace identifiers and failure handling.
+- [ ] No paid calls or account/billing changes without explicit owner approval.
 
-## Phase 2 — domain and persistence
-- Define tenant, member, agent, workflow, run, step, approval, provider, budget and audit contracts.
-- Add D1 schema and forward-only migrations.
-- Add repository interfaces and D1 adapters.
-- Add tenant-isolation and migration tests.
-- Acceptance: deterministic tests pass; migrations tested against disposable local D1; no production DB touched.
+## Phase 2 — product control plane
+- [ ] Define workspace, identity, role, integration, capability, policy, approval and audit contracts.
+- [ ] Select/reuse identity provider after compatibility and cost audit.
+- [ ] Implement Cloudflare Worker/API skeleton only after plan and dependency checks.
+- [ ] Add product metadata persistence and private artifact storage only where needed.
+- [ ] Avoid duplicating Agent Server persistence, queues and checkpoint storage.
 
-## Phase 3 — execution runtime
-- Add queue dispatch, bounded step executor, checkpoint persistence, retry policy and cancellation.
-- Add Durable Object coordination only where concurrency semantics require it.
-- Evaluate Workflows for multi-step durability using current official docs and pricing.
-- Implement Cloudflare Native runtime adapter.
-- Implement optional LangGraph Agent Server adapter with secure secret configuration, status mapping, and correlation IDs.
-- Acceptance: native runtime works with LangGraph disabled; adapter tests cover configured/unconfigured states; duplicate delivery, retries, timeout, cancellation and crash-recovery tests pass.
+## Phase 3 — MCP and REST integration
+- [ ] Inventory existing MCP endpoints exposed by Agent Server and providers.
+- [ ] Implement unified MCP gateway/facade only for missing product-specific capabilities.
+- [ ] Implement OAuth/resource authorization, tenant mapping, per-tool scopes, Origin/Host validation and rate limits.
+- [ ] Add REST/OpenAPI over the same application services.
+- [ ] Verify compatible MCP protocol revision and clients.
+- [ ] Test read tools first; write tools require explicit policy and approval.
 
-## Phase 4 — governance and providers
-- Add provider registry, BYOK secret references, budgets, usage ledger and kill switches.
-- Add human approvals for sensitive tools.
-- Enforce per-tool scopes for MCP and REST.
-- Acceptance: disabled provider cannot be called; budget exhaustion blocks dispatch; secrets never appear in logs; unauthorized MCP writes are rejected.
+## Phase 4 — capability registry and governance
+- [ ] Add provider/platform registry with feature, version, plan, pricing, quotas, license, runtime, auth and fallback data.
+- [ ] Add usage visibility, budgets, kill switches and approval policies.
+- [ ] Add model/tool adapters only where providers offer verified supported interfaces.
+- [ ] Verify tenant isolation and secret redaction.
 
-## Phase 5 — premium web workspace
-- Add responsive browser-first UI for Android and desktop browsers.
-- Add workspace, agent, workflow, run, approval, provider, integration and audit screens.
-- Add Integrations Center for MCP URL, API docs, LangGraph connection state and permissions.
-- Acceptance: critical flows verified in a real browser; accessible and usable on narrow screens.
+## Phase 5 — premium workspace UI
+- [ ] Build responsive browser-first UI for Android and desktop browsers.
+- [ ] Add overview, agent catalog, graph catalog, threads/runs, traces/evals, approvals, integrations, MCP, API docs, usage and audit screens.
+- [ ] Show actual connection state; never display mock integrations as connected.
+- [ ] Verify accessibility and narrow-screen operation.
 
 ## Phase 6 — operations and release
-- Add health/readiness endpoints, structured redacted logs, metrics and operational runbooks.
-- Verify Cloudflare quotas, limits, pricing, data retention and regional behavior.
-- Prepare manual Wrangler deployment guide and rollback plan.
-- Verify ChatGPT connection only with an eligible account/workspace; do not claim Plus custom MCP support.
-- Production remains blocked until explicit owner approval.
+- [ ] Add health/readiness, redacted logs, metrics, recovery and rollback runbooks.
+- [ ] Verify quotas, plan limits, pricing, retention and regional behavior.
+- [ ] Prepare manual deployment guide; no GitHub Actions or mandatory CI/CD.
+- [ ] Verify ChatGPT custom MCP only with an eligible account/workspace; use other conforming clients for independent testing.
+- [ ] Production remains blocked until explicit owner approval.
 
 ## Hard constraints
-No VPS, external Linux host, desktop requirement, Docker, Termux, Cloudflare Containers, mandatory LangGraph Server, GitHub Actions, paid actor, prepaid billing, or paid resource without explicit approval. LangGraph Agent Server may be an optional external runtime only when explicitly configured and approved.
+Rp0-first/BYOK. No paid plan, actor, API, resource, billing upgrade, prepaid credit or usage increase without explicit approval. No VPS, Oracle VM, external Linux host, Docker, Termux, local desktop requirement, GitHub Actions or automatic production changes. Never require the owner's personal ChatGPT account for development.
