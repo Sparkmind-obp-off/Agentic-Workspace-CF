@@ -1,16 +1,32 @@
 {
   "name": "agentic-workspace-cf",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Cloudflare-native, BYOK-first agentic runtime platform",
+  "description": "Capability-first Agentic Workspace control plane on Cloudflare (REST + MCP), reusing LangGraph/LangSmith",
   "type": "module",
   "scripts": {
     "test": "vitest run",
     "test:watch": "vitest",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "build": "vite build",
+    "verify": "npm run typecheck && npm test && npm run build",
+    "dev:sandbox": "wrangler pages dev dist --ip 0.0.0.0 --port 3000",
+    "db:migrate:local": "wrangler d1 migrations apply agentic-workspace-cf-production --local",
+    "db:migrate:prod": "wrangler d1 migrations apply agentic-workspace-cf-production --remote",
+    "deploy": "npm run verify && wrangler pages deploy dist --project-name agentic-workspace-cf"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261129.1",
+    "@hono/vite-cloudflare-pages": "^0.4.3",
     "typescript": "^5.7.3",
-    "vitest": "^2.1.8"
+    "vite": "^6.4.6",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.169.1"
+  },
+  "dependencies": {
+    "@cfworker/json-schema": "^4.1.7",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "hono": "^4.13.23",
+    "zod": "^4.6.7"
   }
 }

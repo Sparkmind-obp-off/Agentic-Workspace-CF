@@ -1,0 +1,21 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "agentic-workspace-cf",
+  "compatibility_date": "2026-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "pages_build_output_dir": "./dist",
+  // Public, non-secret configuration. Secrets (LANGSMITH_API_KEY, BOOTSTRAP_TOKEN)
+  // are set with `wrangler pages secret put` and must never be committed.
+  "vars": {
+    "LANGGRAPH_ENABLED": "false",
+    "RATE_LIMIT_PER_MINUTE": "120"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "agentic-workspace-cf-production",
+      "database_id": "5490a677-88a5-4a25-92a6-f6bda2c465e9",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

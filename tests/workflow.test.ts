@@ -24,6 +24,11 @@ describe("workflow lifecycle", () => {
     }
   });
 
+  it("supports a pre-dispatch approval gate (queued -> waiting_approval -> queued)", () => {
+    expect(transitionWorkflow("queued", "waiting_approval")).toBe("waiting_approval");
+    expect(transitionWorkflow("waiting_approval", "queued")).toBe("queued");
+  });
+
   it("allows cancellation before completion", () => {
     expect(transitionWorkflow("queued", "cancelled")).toBe("cancelled");
     expect(transitionWorkflow("running", "cancelled")).toBe("cancelled");

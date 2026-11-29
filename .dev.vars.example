@@ -1,0 +1,5 @@
+# Copy to .dev.vars for local development (never commit .dev.vars)
+BOOTSTRAP_TOKEN=replace-with-a-long-random-value-at-least-24-chars
+# LANGGRAPH_ENABLED=true
+# LANGGRAPH_BASE_URL=https://your-deployment.langgraph.app
+# LANGSMITH_API_KEY=lsv2_...

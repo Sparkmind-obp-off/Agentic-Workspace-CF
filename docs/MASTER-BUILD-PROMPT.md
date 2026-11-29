@@ -72,7 +72,7 @@ Premium responsive browser-first UI: overview/health; workspaces/members; agent 
 Show truthful states: connected, configured, unavailable, disabled, degraded, unverified. No mock success.
 
 ### Capability registry
-Maintain docs/audit/2026-11-30-capability-audit.md, docs/capability-matrix.md, docs/decisions/, docs/integrations/ and docs/roadmap.md. Each provider record captures feature, version, docs date, plan, price, quota, license, runtime, auth/scopes, data handling, API/MCP support, tests, status and fallback.
+Maintain docs/audit/2026-11-30-capability-audit.md, docs/capabilities/CAPABILITY-MATRIX.md, docs/decisions/, docs/integrations/ and docs/roadmap.md. Each provider record captures feature, version, docs date, plan, price, quota, license, runtime, auth/scopes, data handling, API/MCP support, tests, status and fallback.
 
 ### Implementation workflow
 1. Inspect complete repo/tree/source/dependencies/tests/history.

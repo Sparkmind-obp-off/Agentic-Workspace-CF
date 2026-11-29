@@ -1,47 +1,52 @@
 # Architecture
 
 ## Product definition
-Agentic Workspace CF is a **capability-first product/control plane**. It composes mature agent frameworks, managed execution platforms, observability products, cloud infrastructure and external providers. It must not recreate those platforms without a verified gap.
+Agentic Workspace CF is a **capability-first control plane**. It governs and exposes agent runtimes (LangGraph / LangSmith Agent Server first) through one workspace boundary — scopes, approvals, audit, rate limits — over two interfaces (MCP and REST). It does not re-implement agent execution, persistence, checkpoints or tracing.
 
-## Logical planes
-1. Product control plane — workspaces, members, roles, agent catalog, integrations, permissions, policy, budgets and approvals.
-2. Agent framework plane — LangGraph graph definitions and agent behavior where supported.
-3. Execution/deployment plane — prefer LangSmith Agent Server managed capabilities when plan, access, compatibility and cost are verified and approved. Keep a runtime adapter boundary.
-4. Observability/evaluation plane — LangSmith tracing, run inspection, debugging and evaluations where available.
-5. Integration plane — MCP, REST/OpenAPI, webhooks, provider SDKs and capability-aware adapters.
-6. Infrastructure plane — Cloudflare for product UI/API, webhooks, identity integration, metadata, artifacts and supporting async tasks.
-7. Governance plane — tenant isolation, authorization, approval, usage accounting, budgets, provider kill switches and audit.
+## Implemented layout (2026-11-29)
+```
+src/
+  domain/          workflow.ts (state machine), types.ts (entities, scopes, errors)
+  application/     workspace-service.ts (ALL business logic), repository.ts (port),
+                   provider-registry.ts, runtime-routing.ts (HTTPS/enablement guard)
+  security/        auth.ts (bearer keys, scopes), crypto.ts, rate-limit.ts
+  runtimes/        runtime.ts (port), echo.ts (diagnostic), langgraph.ts (Agent Server adapter)
+  infrastructure/  d1-repository.ts (production), memory-repository.ts (tests)
+  interfaces/      http.ts (Hono app: REST + /mcp), mcp.ts (tools), openapi.ts, ui.ts, errors.ts
+  index.ts         Pages Functions entry (binds D1)
+migrations/        0001_initial_schema.sql
+```
 
-## Responsibility boundaries
-| Component | Provides | Avoid duplicating |
+## Request flow
+```
+Client ──REST /api/v1/*──┐
+                         ├─▶ auth (hashed key, fail closed) ─▶ rate limit (D1) ─▶ WorkspaceService
+Client ──MCP POST /mcp───┘     (+ Origin check, scope-filtered tool list)            │
+                                                                                     ├─▶ Repository (D1, workspace-scoped)
+                                                                                     ├─▶ Audit (D1)
+                                                                                     └─▶ RuntimeAdapter ─▶ echo | LangGraph Agent Server (HTTPS)
+```
+REST and MCP never contain business logic; both call `WorkspaceService`, so authorization, validation and audit are identical.
+
+## Planes and owners
+| Plane | Owner | Status |
 |---|---|---|
-| LangGraph | Graph-based agent logic and orchestration framework | Graph semantics already provided |
-| LangSmith Agent Server | Assistants, threads, runs, persistence, task queue, streaming, human review and supported MCP/A2A interfaces | Server-side run lifecycle, queue and persistence |
-| LangSmith observability/evals | Tracing, debugging and evaluation | Existing trace/evaluation engine |
-| Cloudflare | Product control plane, web/API, webhooks, metadata/artifacts, edge integration | Agent Server runtime by default |
-| MCP | Standardized external tools/resources interface | Custom protocol implementation where SDK/server exists |
-| Agentic Workspace | Unified UX, identity/workspace policy, capability registry, provider aggregation, audit, budgets, approvals and product-specific integrations | Provider/framework core functionality |
+| Control plane (workspaces, keys, scopes, agents, approvals, audit, providers) | This repo on Cloudflare Pages Functions + D1 | ✅ |
+| Agent framework | LangGraph (in owner's graph project) | external |
+| Execution | LangSmith Agent Server via `LangGraphRuntime` | 🟡 adapter; ⛔ needs paid plan approval |
+| Observability / evals | LangSmith (traces emitted by Agent Server) | ⛔ |
+| Interfaces | MCP (SDK 1.32.2, stateless Streamable HTTP) + REST/OpenAPI 3.1 | ✅ |
+| Identity for humans / OAuth | Deferred (Cloudflare Access or workers-oauth-provider) | 📄 |
 
-## Cloudflare mapping
-Use services only when current plan, price, limits and semantics fit:
-- Workers: product API, webhooks, OAuth callbacks and integration facade.
-- D1: workspace metadata, integration references, policy, approvals, audit and external execution references.
-- R2: private product artifacts and files where needed.
-- Durable Objects: coordination only when required.
-- Queues / Workflows: distinct product-side async work, not duplicate Agent Server queues.
-- Pages / Workers Static Assets: browser UI.
-- Workers AI: optional model provider after model, quota, quality and price verification.
+## Run lifecycle
+`queued → [waiting_approval →] queued → running → succeeded | failed | cancelled`. Runtime interrupts map to `waiting_approval`. Unknown runtime statuses map to `failed` (fail closed). Idempotency per workspace via unique index.
 
-## Capability-first decision flow
-Discover existing feature → assess version/plan/cost/license/runtime/security → reuse → configure → integrate → upgrade (approval required for costs) → enhance via thin adapter → build only a verified missing capability.
-
-## Deployment constraint
-LangSmith Agent Server managed deployment may be simplest if account access and owner-approved cost permit. Self-hosted Agent Server may require API servers, queue workers, PostgreSQL, Redis and container infrastructure; do not assume it fits the no-VPS/no-Docker constraint. Verify official docs before selecting a mode.
+## Security boundaries
+- Workspace derived from the credential only; every repository method takes `workspaceId`.
+- Admin (key management) is REST-only; MCP exposes no admin tools.
+- Secrets only in Cloudflare secrets; D1 stores key hashes, never raw tokens or provider keys.
 
 ## Non-goals
-- Reimplementing LangGraph or LangSmith.
-- Building a custom agent runtime before exhausting existing options.
-- Duplicating Agent Server persistence, queues, checkpoints, streaming or human review.
-- Unrestricted shell, arbitrary code execution or unauthenticated tools.
-- Assuming paid features are included in free plans.
-- Automatically provisioning or deploying production infrastructure.
+Reimplementing LangGraph/LangSmith; custom agent runtime on Workers; unrestricted shell/SQL/fetch tools; automatic paid provisioning.
+
+See ADR 0003 (capability-first) and ADR 0004 (MCP gateway).
